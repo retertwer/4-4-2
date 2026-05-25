@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Vocabulary Quiz App</title>
+    <style>
+        /* --- Color Palette & Base Styles --- */
+        :root {
+            --bg-color: #0A0E1A;
+            --card-color: #161B2E;
+            --primary-color: #FFC107;
+            --correct-color: #10B981;
+            --incorrect-color: #EF4444;
+            --text-main: #FFFFFF;
+            --text-muted: #94A3B8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--card-color);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- Header Styles --- */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            padding-bottom: 15px;
+        }
+
+        .progress-text {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+
+        .score-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* --- Question & Audio Styles --- */
+        .question-section {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .word-korean {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--text-main);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .audio-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .audio-btn:active {
+            transform: scale(0.9);
+        }
+
+        .hint-text {
+            font-size: 1rem;
+            color: var(--primary-color);
+            font-style: italic;
+            margin-top: 8px;
+            min-height: 24px;
+        }
+
+        /* --- Power-ups (Game Help) --- */
+        .powerups-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .powerup-btn {
+            background-color: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .powerup-btn:hover:not(:disabled) {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+        }
+
+        .powerup-btn:disabled {
+            border-color: var(--text-muted);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        /* --- Options Styles --- */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: left;
+            color: var(--text-main);
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-muted);
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            border-color: var(--correct-color) !important;
+            color: white;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--incorrect-color) !important;
+            border-color: var(--incorrect-color) !important;
+            color: white;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        /* --- Controls --- */
+        .controls {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .next-btn {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* --- Result & Review Screen --- */
+        .result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .result-title {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .result-score {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+        }
+
+        .review-list {
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 25px;
+            padding-right: 5px;
+        }
+
+        .review-item {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .review-item h4 {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .review-explanation {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        .restart-btn {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Audio Element hidden */
+        #hidden-audio { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="quiz-screen">
+            <div class="quiz-header">
+                <span class="progress-text" id="progress">សំណួរទី 1/43</span>
+                <span class="score-text" id="score-display">ពិន្ទុ: 0</span>
+            </div>
+
+            <div class="question-section">
+                <div class="word-korean">
+                    <span id="korean-word">결혼식장</span>
+                    <button class="audio-btn" id="play-audio-btn" title="ស្ដាប់ការអាន">🔈</button>
+                </div>
+                <div class="hint-text" id="hint-display"></div>
+            </div>
+
+            <div class="powerups-container">
+                <button class="powerup-btn" id="powerup-hint">💡 បង្ហាញតម្រុយ</button>
+                <button class="powerup-btn" id="powerup-5050">❌ កាត់ចម្លើយខុស ២ (50/50)</button>
+            </div>
+
+            <div class="options-container" id="options-box">
+                </div>
+
+            <div class="controls">
+                <button class="next-btn" id="next-question-btn">សំណួរដកបន្ទាប់ ➔</button>
+            </div>
+        </div>
+
+        <div id="result-screen" class="result-screen">
+            <h2 class="result-title">🎉 បញ្ចប់ការតេស្ត!</h2>
+            <div class="result-score" id="final-score">អ្នកទទួលបានពិន្ទុ: 0 / 43</div>
+            
+            <h3 style="text-align: left; margin-bottom: 15px;">📊 របៀបរំលឹកចម្លើយឡើងវិញ (Review Mode):</h3>
+            <div class="review-list" id="review-container">
+                </div>
+
+            <button class="restart-btn" id="restart-btn">សាកល្បងឡើងវិញ 🔄</button>
+        </div>
+    </div>
+
+    <audio id="hidden-audio"></audio>
+
+    <script>
+        // --- Full Vocabulary Dataset ---
+        const vocabData = [
+            { kr: "결혼식장", kh: "ទីកន្លែងការ/រោងការ", hint: "결혼식을 කරන 장소", exp: "결혼 (ការអាពាហ៍ពិពាហ៍) + 식장 (ទីកន្លែងប្រារព្ធពិធី)" },
+            { kr: "유창하다", kh: "ស្ទាត់ជំនាញ/រលូន (ភាសា)", hint: "말을 막힘없이 부드럽게 잘하다", exp: "ប្រើសម្រាប់បញ្ជាក់ពីសមត្ថភាពនិយាយភាសាបរទេសបានយ៉ាងល្អ" },
+            { kr: "신랑", kh: "កូនកំលោះ", hint: "결혼하는 남자를 부르는 말", exp: "បុរសដែលជាម្ចាស់ពិធីការ" },
+            { kr: "촬영하다", kh: "ថតរូប/ថតវីដេអូ", hint: "사진이나 동영상을 찍다", exp: "ការថតទុកជាឯកសារ ឬការចងចាំ" },
+            { kr: "신부", kh: "កូនក្រមុំ", hint: "결혼하는 여자를 부르는 말", exp: "នារីដែលជាម្ចាស់ពិធីការ" },
+            { kr: "과로하다", kh: "ធ្វើការហួសកម្លាំង", hint: "일을 너무 많이 해서 몸이 지치다", exp: "과 (ហួសហេតុ) + 로 (កម្លាំង/ការងារ) ធ្វើការខ្លាំងពេក" },
+            { kr: "주례", kh: "លោកប្រធានអធិបតីដើរតួជាមេបា", hint: "결혼식에서 식을 진행하고 좋은 말을 해 주는 사람", exp: "អ្នកដែលផ្តល់ឱវាទដល់កូនប្រុសស្រីនៅក្នុងពិធីការ" },
+            { kr: "우울증", kh: "ជំងឺបាក់ទឹកចិត្ត/ស្រពាប់ស្រពោន", hint: "마음이 오랫동안 슬프고 답답한 병", exp: "우울 (ការបាក់ទឹកចិត្ត) + 증 (រោគសញ្ញា/ជំងឺ)" },
+            { kr: "사회자", kh: "អ្នកសម្របសម្រួលកម្មវិធី/ពិធីករ", hint: "행사나 결혼식의 진행을 맡은 사람", exp: "អ្នកដឹកនាំកម្មវិធីឱ្យដើរទៅមុខតាមលំដាប់លំដោយ" },
+            { kr: "혼인 서약", kh: "ពាក្យសច្ចាប្រណិធានអាពាហ៍ពិពាហ៍", hint: "부부가 되겠다고 약속하는 것", exp: "혼인 (ការរៀបការ) + 서약 (ការសច្ចា)" },
+            { kr: "하객", kh: "ភ្ញៀវកិត្តិយស (ចូលរួមពិធីការ)", hint: "결혼식에 축하하러 온 손님", exp: "ភ្ញៀវដែលអញ្ជើញមកអបអរសាទរក្នុងពិធីមង្គលការ" },
+            { kr: "축가", kh: "បទចម្រៀងអបអរសាទរ", hint: "결혼을 축하하기 위해 부르는 노래", exp: "축하 (ការអបអរ) + 가 (បទចម្រៀង)" },
+            { kr: "축의금을 내다", kh: "ចងដៃ/ជូនលុយការ", hint: "축하하는 마음으로 돈을 주다", exp: "축의금 (លុយអបអរសាទរ) + 내다 (បង់/ប្រគល់ឱ្យ)" },
+            { kr: "별세하다", kh: "ទទួលមរណភាព/លាចាកលោក", hint: "세상을 떠나다 (죽다의 높임말)", exp: "ពាក្យគួរសមខ្ពស់ប្រើសម្រាប់មនុស្សចាស់ដែលស្លាប់" },
+            { kr: "피로연을 하다", kh: "រៀបចំពិធីជប់លៀងការ", hint: "결혼식이 끝난 후 손님들에게 음식을 대접하다", exp: "ការប៉ាវអាហារភ្ញៀវបន្ទាប់ពីពិធីផ្លូវការចប់" },
+            { kr: "삼가", kh: "ដោយសេចក្តីគោរព/ដោយចិត្តទន់ភ្លន់", hint: "겸손하고 조심하는 마음으로", exp: "ពាក្យប្រើក្នុងន័យបង្ហាញការគោរពខ្ពស់ (ច្រើនប្រើក្នុងពិធីបុណ្យសព)" },
+            { kr: "폐백을 하다", kh: "ធ្វើពិធីព្យាបាក់ (សំពះសាច់ញាតិខាងប្រុស)", hint: "결혼 후 신부가 신랑 가족에게 첫인사를 드리다", exp: "ពិធីប្រពៃណីកូរ៉េដែលកូនក្រមុំគោរពសាច់ញាតិខាងប្តី" },
+            { kr: "명복을 빌다", kh: "បួងសួងឱ្យវិញ្ញាណក្ខន្ធទៅកាន់សុគតិភព", hint: "죽은 사람이 좋은 곳으로 가기를 기도하다", exp: "ច្រើនប្រើឃ្លា '삼가 고인의 명복을 빕니다'" },
+            { kr: "장례식장", kh: "ផ្ទះបុណ្យសព/កន្លែងធ្វើបុណ្យសព", hint: "장례를 치르는 장소", exp: "장례 (បុណ្យសព) + 식장 (ទីកន្លែង)" },
+            { kr: "백일잔치", kh: "ពិធីបុណ្យខួប ១០០ ថ្ងៃរបស់ទារក", hint: "아기가 태어난 지 100일째 되는 날의 잔치", exp: "ពិធីអបអរសាទរកូនង៉ែតរស់បាន ១០០ ថ្ងៃដោយសុខភាពល្អ" },
+            { kr: "고인", kh: "សព/អ្នកដែលបានស្លាប់ទៅ", hint: "죽은 사람을 높여 부르는 말", exp: "고 (អតីត/ដែលកន្លងផុត) + 인 (လူ)" },
+            { kr: "돌잔치", kh: "ពិធីបុណ្យខួបកំណើត ១ ឈប់", hint: "아기의 첫 번째 생일 잔치", exp: "ពិធីខួបកំណើតដំបូងបង្អស់របស់កុមារ" },
+            { kr: "회갑연/환갑잔치", kh: "ពិធីបុណ្យចំរើនព្រះជន្ម ៦០ ឆ្នាំ", hint: "60번째 생일을 축하하는 잔치", exp: "ពិធីខួបកំណើតគម្រប់ ៦០ ឆ្នាំតាមបែបប្រពៃណី" },
+            { kr: "빈소", kh: "កន្លែងតម្កល់សព/បន្ទប់ដាក់មឈូស", hint: "장례식장에서 상을 차려놓고 조문객을 맞는 방", exp: "កន្លែងដែលគេដាក់រូបថត និងក្តារមឈូសដើម្បីគោរពវិញ្ញាណក្ខន្ធ" },
+            { kr: "영정", kh: "រូបថតគោរពវិញ្ញាណក្ខន្ធសព", hint: "제사나 장례 때 놓는 죽은 사람의 사진이나 초상화", exp: "រូបថតដែលបិទបូខ្មៅដាក់នៅមុខ 빈소" },
+            { kr: "고희연/칠순 잔치", kh: "ពិធីបុណ្យចំរើនព្រះជន្ម ៧០ ឆ្នាំ", hint: "71번째 생일을 축하하는 잔치", exp: "고희/칠순 មានន័យថា អាយុ ៧០ ឆ្នាំ" },
+            { kr: "조문객", kh: "ភ្ញៀវចូលរួមបុណ្យសព", hint: "장례식장에 위로하러 온 손님", exp: "조문 (ការចូលរួមបុណ្យសព) + 객 (ភ្ញៀវ)" },
+            { kr: "장래를 추측하다", kh: "ទស្សន៍ទាយពីអនាគត", hint: "앞으로 일어날 일을 미리 생각하다", exp: "장래 (អនាគត) + 추측하다 (ទស្សន៍ទាយ/ស្មាន)" },
+            { kr: "상주", kh: "ម្ចាស់ដើមបុណ្យសព", hint: "장례를 주관하는 사람 (가족 대표)", exp: "អ្នកដែលមានតួនាទីទទួលភ្ញៀវក្នុងពិធីបុណ្យសព (ច្រើនជាកូនច្បង)" },
+            { kr: "장수를 기원하다", kh: "បួងសួងឱ្យមានអាយុយឺនយូរ", hint: "오래 살기를 유창하게 바라다", exp: "장수 (ការមានអាយុវែង) + 기원하다 (បួងសួង/ប្រាថ្នា)" },
+            { kr: "조문하다", kh: "ចូលរួមរំលែកទុក្ខ/ទៅបុណ្យសព", hint: "장례식에 가서 슬픔을 위로하다", exp: "ការទៅសំពះសព និងផ្តល់កម្លាំងចិត្តដល់សាច់ញាតិ" },
+            { kr: "자리를 빛내다", kh: "ផ្តល់កិត្តិយសនៅក្នុងកម្មវិធី (ញ៉ាំងឱ្យកម្មវិធីរុងរឿង)", hint: "행사에 참석하여 자리를 더욱 좋게 만들다", exp: "ការមកចូលរួមធ្វើឱ្យកម្មវិធីកាន់តែមានតម្លៃ" },
+            { kr: "조의금을 내다", kh: "ចូលលុយបុណ្យសព", hint: "장례식에서 위로의 뜻으로 돈을 내다", exp: "조의금 (លុយរំលែកទុក្ខ) + 내다 (បង់/ជូន)" },
+            { kr: "돌잡이", kh: "ពិធីផ្សងជ្រើសរើសរបស់របររបស់ក្មេង (ក្នុងថ្ងៃខួប ១ ឆ្នាំ)", hint: "돌잔치 때 아기가 물건을 잡는 행사", exp: "ការឱ្យក្មេងរើសរបស់ដើម្បីទាយពីអនាគត" },
+            { kr: "상을 당하다", kh: "ជួបទុក្ខបុណ្យសព (សមាជិកគ្រួសារស្លាប់)", hint: "가족이 죽는 슬픈 일을 겪다", exp: "ការបាត់បង់សមាជិកគ្រួសារជាទីស្រឡាញ់" },
+            { kr: "치르다", kh: "រៀបចំ/ប្រារព្ធ (ពិធី ឬការសាកល្បង)", hint: "큰 일이나 시험, 장례를 다 하다", exp: "ការធ្វើកិច្ចការធំដុំណាមួយឱ្យចប់សព្វគ្រប់" },
+            { kr: "상복을 입다", kh: "ស្លៀកពាក់ខោអាវកាន់ទុក្ខ", hint: "장례식에서 상주나 가족들이 입는 옷을 입다", exp: "상복 (ខោអាវកាន់ទុក្ខពណ៌ខ្មៅ ឬស)" },
+            { kr: "감격하다", kh: "រំភើបចិត្តយ៉ាងខ្លាំង", hint: "마음속 깊이 크게 감동하다", exp: "អារម្មណ៍រំភើបញាប់ញ័ររហូតដល់ចង់ស្រក់ទឹកភ្នែក" },
+            { kr: "무덥다", kh: "ស្អុះស្អាប់ខ្លាំង (អាកាសធាតុ)", hint: "온도가 높고 습도가 높아 아주 덥다", exp: "ក្ដៅហើយថែមទាំងហប់ជប់ញើសទៀត" },
+            { kr: "동기", kh: "មិត្តរួមជំនាន់/មិត្តរួមឆ្នាំសិក្សាឬការងារ", hint: "학교나 회사에 같은 시기에 들어간 사람", exp: "អ្នកដែលចូលរៀន ឬចូលធ្វើការក្នុងពេលដំណាលគ្នា" },
+            { kr: "분주하다", kh: "រវល់វក់វី/មមាញឹកខ្លាំង", hint: "아주 바쁘다", exp: "មានការងារច្រើនត្រូវធ្វើចុះឡើងៗ" },
+            { kr: "승진하다", kh: "ឡើងតំណែង/ឡើងបុណ្យស័ក្តិ", hint: "회사에서 직급이 더 높아지다", exp: "ការទទួលបានតួនាទីខ្ពស់ជាងមុននៅក្នុងការងារ" },
+            { kr: "효도", kh: "ការដឹងគុណ/ការធ្វើល្អចំពោះឪពុកម្តាយ", hint: "부모님을 잘 모시고 기쁘게 해 드리는 일", exp: "កាតព្វកិច្ចកូនល្អដែលធ្វើឱ្យឪពុកម្តាយសប្បាយចិត្ត" },
+            { kr: "정겹다", kh: "ពេញដោយក្តីស្រឡាញ់/កក់ក្តៅ/ជិតស្និទ្ធ", hint: "정이 넘치고 아주 따뜻하다", exp: "អារម្មណ៍ស្និទ្ធស្នាល និងមានមនោសញ្ចេតនាជ្រាលជ្រៅ" }
+        ];
+
+        // --- Game State Variables ---
+        let currentIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+        let usedHint = false;
+        let used5050 = false;
+        let selectedLanguage = 'ko-KR';
+        let currentAudio = null;
+
+        // --- DOM Elements ---
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const progressText = document.getElementById('progress');
+        const scoreDisplay = document.getElementById('score-display');
+        const koreanWord = document.getElementById('korean-word');
+        const hintDisplay = document.getElementById('hint-display');
+        const optionsBox = document.getElementById('options-box');
+        const nextBtn = document.getElementById('next-question-btn');
+        const finalScore = document.getElementById('final-score');
+        const reviewContainer = document.getElementById('review-container');
+        const restartBtn = document.getElementById('restart-btn');
+        const playAudioBtn = document.getElementById('play-audio-btn');
+        const powerupHintBtn = document.getElementById('powerup-hint');
+        const powerup5050Btn = document.getElementById('powerup-5050');
+        const hiddenAudio = document.getElementById('hidden-audio');
+
+        // --- Shuffle Array Utility ---
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // --- Audio Reader Function (Google TTS & Web Speech API) ---
+        function playTTS(text) {
+            // Context handling for Pause/Play
+            if (currentAudio && !currentAudio.paused) {
+                currentAudio.pause();
+                return;
+            }
+
+            const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
+            hiddenAudio.src = googleTtsUrl;
+            
+            let playPromise = hiddenAudio.play();
+            currentAudio = hiddenAudio;
+
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    // Fallback to Web Speech API if Google TTS is blocked/offline
+                    console.log("Google TTS failed, falling back to Web Speech API.");
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel(); // stop current speech
+                        const utterance = new SpeechSynthesisUtterance(text);
+                        utterance.lang = 'ko-KR';
+                        window.speechSynthesis.speak(utterance);
+                    } else {
+                        alert("កម្មវិធីរុករករបស់អ្នកមិនគាំទ្រប្រព័ន្ធអានសំឡេងឡើយ។");
+                    }
+                });
+            }
+        }
+
+        // --- Load Question ---
+        function loadQuestion() {
+            isAnswered = false;
+            hintDisplay.textContent = "";
+            nextBtn.style.display = "none";
+            
+            // Enable/Disable Power-up buttons based on usage state
+            powerupHintBtn.disabled = false;
+            powerup5050Btn.disabled = false;
+
+            // Display current word info
+            const currentData = vocabData[currentIndex];
+            koreanWord.textContent = currentData.kr;
+            progressText.textContent = `សំណួរទី ${currentIndex + 1}/${vocabData.length}`;
+            scoreDisplay.textContent = `ពិន្ទុ: ${score}`;
+
+            // Auto play audio at startup of new question
+            setTimeout(() => { playTTS(currentData.kr); }, 300);
+
+            // Generate Options (1 Correct + 3 Random Incorrect)
+            let wrongChoices = vocabData.filter(item => item.kr !== currentData.kr);
+            shuffle(wrongChoices);
+            let selectedWrong = wrongChoices.slice(0, 3).map(item => item.kh);
+            
+            let allChoices = [currentData.kh, ...selectedWrong];
+            shuffle(allChoices);
+
+            // Render Option Buttons
+            optionsBox.innerHTML = "";
+            allChoices.forEach(choice => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.textContent = choice;
+                button.addEventListener('click', () => handleAnswer(button, choice, currentData.kh));
+                optionsBox.appendChild(button);
+            });
+        }
+
+        // --- Handle Selected Answer ---
+        function handleAnswer(selectedButton, selectedChoice, correctChoice) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            // Stop any ongoing speech
+            if (currentAudio) currentAudio.pause();
+
+            // Disable power-ups
+            powerupHintBtn.disabled = true;
+            powerup5050Btn.disabled = true;
+
+            const allButtons = optionsBox.querySelectorAll('.option-btn');
+            
+            if (selectedChoice === correctChoice) {
+                selectedButton.classList.add('correct');
+                score++;
+                scoreDisplay.textContent = `ពិន្ទុ: ${score}`;
+            } else {
+                selectedButton.classList.add('incorrect');
+                // Highlight the correct one
+                allButtons.forEach(btn => {
+                    if (btn.textContent === correctChoice) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            // Disable all option buttons
+            allButtons.forEach(btn => btn.disabled = true);
+            
+            // Show Next Button
+            nextBtn.style.display = "block";
+        }
+
+        // --- Power-up: Show Hint ---
+        powerupHintBtn.addEventListener('click', () => {
+            const currentData = vocabData[currentIndex];
+            hintDisplay.textContent = `💡 តម្រុយជាភាសាកូរ៉េ: ${currentData.hint}`;
+            powerupHintBtn.disabled = true;
+        });
+
+        // --- Power-up: 50/50 (Remove 2 Wrong Answers) ---
+        powerup5050Btn.addEventListener('click', () => {
+            const currentData = vocabData[currentIndex];
+            const allButtons = optionsBox.querySelectorAll('.option-btn');
+            let removedCount = 0;
+
+            allButtons.forEach(btn => {
+                if (btn.textContent !== currentData.kh && removedCount < 2) {
+                    btn.style.visibility = 'hidden'; // Hide option
+                    removedCount++;
+                }
+            });
+            powerup5050Btn.disabled = true;
+        });
+
+        // --- Next Button Click ---
+        nextBtn.addEventListener('click', () => {
+            currentIndex++;
+            if (currentIndex < vocabData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        });
+
+        // --- Audio Button Click ---
+        playAudioBtn.addEventListener('click', () => {
+            const currentData = vocabData[currentIndex];
+            playTTS(currentData.kr);
+        });
+
+        // --- Show Results & Review Mode ---
+        function showResults() {
+            quizScreen.style.display = "none";
+            resultScreen.style.display = "block";
+            finalScore.textContent = `អ្នកទទួលបានពិន្ទុ: ${score} / ${vocabData.length}`;
+
+            // Build detailed review list
+            reviewContainer.innerHTML = "";
+            vocabData.forEach((item, index) => {
+                const reviewItem = document.createElement('div');
+                reviewItem.className = 'review-item';
+                reviewItem.innerHTML = `
+                    <h4>
+                        <span>${index + 1}. ${item.kr}</span>
+                        <span style="color: var(--primary-color); font-size:1rem;">${item.kh}</span>
+                    </h4>
+                    <p style="color: #10B981; margin-top:5px;">💡 និយមន័យកូរ៉េ: ${item.hint}</p>
+                    <div class="review-explanation">🔍 ការពន្យល់បំបែកន័យ: ${item.exp}</div>
+                `;
+                reviewContainer.appendChild(reviewItem);
+            });
+        }
+
+        // --- Restart Quiz ---
+        restartBtn.addEventListener('click', () => {
+            currentIndex = 0;
+            score = 0;
+            resultScreen.style.display = "none";
+            quizScreen.style.display = "block";
+            shuffle(vocabData); // Shuffle word order for new round
+            loadQuestion();
+        });
+
+        // --- Initialize App ---
+        // Initial shuffle to randomize test order
+        shuffle(vocabData);
+        loadQuestion();
+    </script>
+</body>
+</html>
